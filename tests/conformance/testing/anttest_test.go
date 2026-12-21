@@ -167,10 +167,17 @@ func TestConformanceAnttestLoadSchemaQualifiedFile(t *testing.T) {
 		require.NoError(t, err)
 
 		t.Cleanup(func() {
-			_, _ = target.DB.ExecContext(
-				context.Background(),
-				"DROP SCHEMA billing_load CASCADE",
-			)
+			drop := "DROP SCHEMA billing_load"
+
+			switch target.Name {
+			case "postgres":
+				drop += " CASCADE"
+			case "sqlserver":
+				return // the schema goes with the test's own database
+			}
+
+			_, err := target.DB.ExecContext(context.Background(), drop)
+			require.NoError(t, err)
 		})
 
 		_, err = target.DB.ExecContext(
